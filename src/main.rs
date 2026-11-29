@@ -640,4 +640,57 @@ mod tests {
 
         assert_eq!(resolved, PathBuf::from("./templates/file.txt"));
     }
+
+    #[test]
+    fn cli_definition_is_valid() {
+        use clap::CommandFactory;
+        Args::command().debug_assert();
+    }
+
+    #[test]
+    fn cli_parses_short_and_long_flags() {
+        let args = Args::try_parse_from([
+            "provisionr", "-c", "conf.yaml", "-p", "8080", "--log-level", "debug", "--db", "x.db",
+        ])
+        .expect("valid flags should parse");
+
+        assert_eq!(args.config, Some(PathBuf::from("conf.yaml")));
+        assert_eq!(args.port, Some(8080));
+        assert_eq!(args.log_level.as_deref(), Some("debug"));
+        assert_eq!(args.db.as_deref(), Some("x.db"));
+
+        let args = Args::try_parse_from(["provisionr", "--config", "a.yaml", "--port", "1"])
+            .expect("long flags should parse");
+        assert_eq!(args.config, Some(PathBuf::from("a.yaml")));
+        assert_eq!(args.port, Some(1));
+    }
+
+    #[test]
+    fn cli_rejects_out_of_range_port_and_unknown_flags() {
+        assert!(Args::try_parse_from(["provisionr", "--port", "70000"]).is_err());
+        assert!(Args::try_parse_from(["provisionr", "--unknown"]).is_err());
+    }
+
+    #[tokio::test]
+    async fn static_handler_serves_embedded_asset_with_mime_type() {
+        let response = static_handler(axum::extract::Path("hello.html".to_string()))
+            .await
+            .into_response();
+
+        assert_eq!(response.status(), axum::http::StatusCode::OK);
+        assert_eq!(response.headers()[axum::http::header::CONTENT_TYPE], "text/html");
+        let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .expect("body should be readable");
+        assert_eq!(&body[..], include_bytes!("../dist/hello.html"));
+    }
+
+    #[tokio::test]
+    async fn static_handler_returns_404_for_missing_asset() {
+        let response = static_handler(axum::extract::Path("missing.js".to_string()))
+            .await
+            .into_response();
+
+        assert_eq!(response.status(), axum::http::StatusCode::NOT_FOUND);
+    }
 }

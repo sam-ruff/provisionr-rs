@@ -23,7 +23,7 @@ rusqlite = { version = "0.43.0", features = ["bundled"] }
 utoipa = { version = "6.0.0", features = ["axum_extras"] }
 utoipa-swagger-ui = { version = "10.0.2", features = ["axum"] }
 thiserror = "2.0.21"
-clap = { version = "4.6.9", features = ["derive"] }
+clap = { version = "4.6.10", features = ["derive"] }
 sha-crypt = { version = "0.6.0", features = ["getrandom"] }
 yescrypt = "0.1.0"
 dashmap = "6.2.1"
